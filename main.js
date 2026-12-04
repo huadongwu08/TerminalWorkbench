@@ -1,7 +1,8 @@
-﻿const {app,BrowserWindow,ipcMain,safeStorage,dialog,shell}=require('electron');
+const {app,BrowserWindow,ipcMain,safeStorage,dialog,shell,clipboard}=require('electron');
 const fs=require('fs'),path=require('path'),net=require('net'),crypto=require('crypto'),{StringDecoder}=require('string_decoder');
 const {startAiBridge}=require('./ai-bridge');
 const {configurationDirectory,prepareConfiguration}=require('./config-path');
+const aiClientConfig=require('./ai-client-config');
 const {Client}=require('ssh2');const {SerialPort}=require('serialport');
 if(app.isPackaged){const dataDir=process.env.TERMINAL_WORKBENCH_USER_DATA||path.join(app.getPath('appData'),'terminal-workbench');fs.mkdirSync(dataDir,{recursive:true});app.setPath('userData',dataDir)}
 const logDirectory=()=>path.join(app.isPackaged?path.dirname(process.execPath):__dirname,'log');
@@ -32,6 +33,12 @@ ipcMain.on('resize',(_,id,cols,rows)=>{let c=connections.get(id);if(c?.stream?.s
 ipcMain.handle('quick-get',()=>{try{return JSON.parse(fs.readFileSync(path.join(configurationDirectory(),'quick-inputs.json'),'utf8'))}catch{return []}});
 ipcMain.handle('quick-save',(_,items)=>fs.writeFileSync(path.join(configurationDirectory(),'quick-inputs.json'),JSON.stringify(items,null,2)));
 ipcMain.handle('open-logs',()=>{const dir=logDirectory();fs.mkdirSync(dir,{recursive:true});return shell.openPath(dir)});
+const aiServerDefinition=()=>aiClientConfig.serverDefinition(process.execPath,path.join(__dirname,'ai-mcp.js'));
+const aiClientOptions=()=>({home:process.env.TERMINAL_WORKBENCH_AI_HOME||app.getPath('home'),appData:process.env.TERMINAL_WORKBENCH_AI_APPDATA||app.getPath('appData')});
+ipcMain.handle('ai-clients-status',()=>aiClientConfig.status(aiClientOptions(),aiServerDefinition()));
+ipcMain.handle('ai-client-install',(_,id)=>aiClientConfig.install(id,aiClientOptions(),aiServerDefinition()));
+ipcMain.handle('ai-client-uninstall',(_,id)=>aiClientConfig.uninstall(id,aiClientOptions()));
+ipcMain.handle('ai-client-copy-json',()=>{const value=aiClientConfig.exportJson(aiServerDefinition());clipboard.writeText(value);return value});
 
 const aiApi={
 listSessions(){return load().map(({secret,password,...s})=>s)},

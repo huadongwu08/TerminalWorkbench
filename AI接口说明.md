@@ -39,3 +39,17 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\generate-ai-config.ps1
 SSH 首次连接仍需在应用窗口核对主机密钥。关闭应用后，本地接口不可用。已保存的密码不会通过会话列表返回，但 AI 可以读取会话输出并以该会话权限输入命令，请只连接可信的客户端。
 
 接口通过随机本机管道和安装目录 `config` 中的认证信息通信；同一 Windows 账号下能读取认证信息的程序也可能使用接口。不要将该认证文件、会话配置、快捷输入或日志上传到公共仓库。
+
+## 在应用内安装 AI 接口
+
+打开左侧的“AI 接入”，勾选要接入的客户端后点击“安装选中”。当前支持 Codex、Claude Desktop 和 ZCode。应用会自动写入当前 Windows 用户的客户端配置；已有配置在修改前会备份，并保留其他 MCP 项目。安装或移除后，请完全退出并重新打开对应客户端。
+
+客户端配置位置：
+
+- Codex：`%USERPROFILE%\.codex\config.toml`
+- Claude Desktop：`%APPDATA%\Claude\claude_desktop_config.json`
+- ZCode：`%USERPROFILE%\.zcode\cli\config.json`
+
+再次打开“AI 接入”可选择“移除选中”，只会删除本接口对应的 `terminal-workbench` 条目。其他支持本地 stdio MCP 的客户端可使用“复制通用 JSON”，再粘贴到该客户端的 MCP 配置中。
+
+连接器启动时仍需 Terminal Workbench 正在运行。Codex 与 Claude Desktop 采用 stdio MCP 配置；ZCode 的用户级 MCP 服务写入 `mcp.servers`。客户端配置格式参考 [Codex MCP 文档](https://developers.openai.com/codex/mcp/)、[Claude MCP 入门文档](https://modelcontextprotocol.io/quickstart/user) 和 [ZCode MCP 文档](https://zcode.z.ai/cn/docs/mcp-services)。

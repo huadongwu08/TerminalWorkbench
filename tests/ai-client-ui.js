@@ -1,0 +1,14 @@
+const {app,BrowserWindow}=require('electron'),fs=require('fs'),path=require('path'),os=require('os');
+const root=fs.mkdtempSync(path.join(os.tmpdir(),'terminal-ai-ui-')),home=path.join(root,'home'),roaming=path.join(root,'roaming'),config=path.join(root,'app-config');
+process.env.TERMINAL_WORKBENCH_CONFIG_DIR=config;process.env.TERMINAL_WORKBENCH_AI_HOME=home;process.env.TERMINAL_WORKBENCH_AI_APPDATA=roaming;app.setPath('userData',path.join(root,'userData'));
+const delay=ms=>new Promise(r=>setTimeout(r,ms)),assert=(value,message)=>{if(!value)throw Error(message);console.log('PASS '+message)};
+require('../main.js');
+(async()=>{try{await app.whenReady();const win=BrowserWindow.getAllWindows()[0];if(win.webContents.isLoading())await new Promise(r=>win.webContents.once('did-finish-load',r));const js=code=>win.webContents.executeJavaScript(code,true);await js("document.querySelector('#ai-connect').click();void 0");for(let i=0;i<100&&!await js("document.querySelectorAll('.ai-client-row').length===3");i++)await delay(50);assert(await js("document.querySelectorAll('.ai-client-row').length===3"),'AI access window lists Codex, Claude Desktop, and ZCode');
+  const clients=await js("api.call('ai-clients-status')");assert(clients.map(x=>x.id).join(',')==='codex,claude,zcode','client paths are resolved for current user');
+  fs.mkdirSync(path.dirname(clients[0].file),{recursive:true});fs.writeFileSync(clients[0].file,'model = "preserved"\n');fs.mkdirSync(path.dirname(clients[1].file),{recursive:true});fs.writeFileSync(clients[1].file,JSON.stringify({mcpServers:{other:{command:'other'}}}));
+  for(const id of ['codex','claude','zcode'])await js(`api.call('ai-client-install','${id}')`);
+  const installed=await js("api.call('ai-clients-status')");assert(installed.every(x=>x.installed),'UI bridge installs configuration in all three clients');assert(fs.readFileSync(clients[0].file,'utf8').includes('model = "preserved"'),'Codex existing settings remain intact');assert(JSON.parse(fs.readFileSync(clients[1].file,'utf8')).mcpServers.other,'Claude existing MCP servers remain intact');
+  for(const id of ['codex','claude','zcode'])await js(`api.call('ai-client-uninstall','${id}')`);assert((await js("api.call('ai-clients-status')")).every(x=>!x.installed),'uninstall removes only the app MCP entries');
+  const exported=JSON.parse(await js("api.call('ai-client-copy-json')"));assert(!!exported.mcpServers['terminal-workbench'],'generic MCP configuration can be copied');
+  assert(fs.readdirSync(path.dirname(clients[0].file)).some(name=>name.endsWith('.bak')),'original AI client config is backed up');console.log('AI CLIENT UI TESTS PASSED');app.exit(0);setTimeout(()=>{try{fs.rmSync(root,{recursive:true,force:true,maxRetries:5,retryDelay:200})}catch{}process.exit(0)},500)
+}catch(e){console.error('FAIL '+e.stack);app.exit(1);setTimeout(()=>process.exit(1),100)}})();
