@@ -43,7 +43,8 @@
       "package.json",
       "generate-ai-config.ps1",
       "config-path.js",
-      "ai-client-config.js"
+      "ai-client-config.js",
+      "LICENSE"
     ],
     "win": {
       "icon": "build/icon.ico",
@@ -65,5 +66,6 @@
       "artifactName": "TerminalWorkbench-Setup-${version}-x64.${ext}",
       "include": "build/installer.nsh"
     }
-  }
+  },
+  "license": "MIT"
 }

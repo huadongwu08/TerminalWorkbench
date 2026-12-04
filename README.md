@@ -31,3 +31,8 @@ npm run build:win
 ```
 
 安装程序生成在 `dist` 目录。首次安装依赖或打包可能需要网络；构建好的安装程序包含运行依赖，可离线安装。不要将 `config`、`log`、本地会话、密码、`node_modules` 或构建产物提交到仓库。
+
+
+## License
+
+This project is licensed under the MIT License. See [LICENSE](LICENSE).
