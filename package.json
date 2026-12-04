@@ -1,7 +1,7 @@
 {
   "name": "terminal-workbench",
   "productName": "Terminal Workbench",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Windows desktop terminal client with SSH, Telnet, serial and local MCP support",
   "private": true,
   "author": "Terminal Workbench",
