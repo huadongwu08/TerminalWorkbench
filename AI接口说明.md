@@ -1,4 +1,4 @@
-﻿# Terminal Workbench 的 AI 本地接口
+# Terminal Workbench 的 AI 本地接口
 
 接口使用 MCP 标准输入/输出模式，AI 客户端需要在本机启动接口程序。请先启动 Terminal Workbench。接口本身不依赖某个固定盘符；客户端配置需要指向当前电脑上的实际程序路径，移动或重新安装后需重新生成配置。
 
@@ -42,14 +42,14 @@ SSH 首次连接仍需在应用窗口核对主机密钥。关闭应用后，本�
 
 ## 在应用内安装 AI 接口
 
-打开左侧的“AI 接入”，勾选要接入的客户端后点击“安装选中”。当前支持 Codex、Claude Desktop 和 ZCode。应用会自动写入当前 Windows 用户的客户端配置；已有配置在修改前会备份，并保留其他 MCP 项目。安装或移除后，请完全退出并重新打开对应客户端。
+打开左侧的“AI 接入”，勾选要接入的客户端后点击“安装选中”。当前支持 Codex、Claude Code、Claude Desktop 和 ZCode。应用会自动写入当前 Windows 用户的客户端配置；已有配置在修改前会备份，并保留其他 MCP 项目。安装或移除后，请完全退出并重新打开对应客户端。
 
 客户端配置位置：
 
 - Codex：`%USERPROFILE%\.codex\config.toml`
-- Claude Desktop：`%APPDATA%\Claude\claude_desktop_config.json`
+- Claude Code：默认 `~/.claude.json`（Windows 为 `%USERPROFILE%\.claude.json`；设置了 `CLAUDE_CONFIG_DIR` 时使用该目录下的 `.claude.json`）。`mcpServers` 会按用户级范围对所有项目生效。\n- Claude Desktop：`%APPDATA%\Claude\claude_desktop_config.json`
 - ZCode：`%USERPROFILE%\.zcode\cli\config.json`
 
 再次打开“AI 接入”可选择“移除选中”，只会删除本接口对应的 `terminal-workbench` 条目。其他支持本地 stdio MCP 的客户端可使用“复制通用 JSON”，再粘贴到该客户端的 MCP 配置中。
 
-连接器启动时仍需 Terminal Workbench 正在运行。Codex 与 Claude Desktop 采用 stdio MCP 配置；ZCode 的用户级 MCP 服务写入 `mcp.servers`。客户端配置格式参考 [Codex MCP 文档](https://developers.openai.com/codex/mcp/)、[Claude MCP 入门文档](https://modelcontextprotocol.io/quickstart/user) 和 [ZCode MCP 文档](https://zcode.z.ai/cn/docs/mcp-services)。
+连接器启动时仍需 Terminal Workbench 正在运行。Codex、Claude Code 和 Claude Desktop 均采用 stdio MCP 配置；Claude Code 写入 `~/.claude.json` 的用户级 `mcpServers`，与桌面版的 `claude_desktop_config.json` 相互独立。ZCode 的用户级 MCP 服务写入 `mcp.servers`。配置格式参考 [Codex MCP 文档](https://developers.openai.com/codex/mcp/)、[Claude Code MCP 文档](https://code.claude.com/docs/en/mcp)、[Claude Code 配置目录说明](https://code.claude.com/docs/en/claude-directory)、[Claude Desktop MCP 入门文档](https://modelcontextprotocol.io/quickstart/user) 和 [ZCode MCP 文档](https://zcode.z.ai/cn/docs/mcp-services)。

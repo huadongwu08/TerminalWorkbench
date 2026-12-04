@@ -34,7 +34,7 @@ ipcMain.handle('quick-get',()=>{try{return JSON.parse(fs.readFileSync(path.join(
 ipcMain.handle('quick-save',(_,items)=>fs.writeFileSync(path.join(configurationDirectory(),'quick-inputs.json'),JSON.stringify(items,null,2)));
 ipcMain.handle('open-logs',()=>{const dir=logDirectory();fs.mkdirSync(dir,{recursive:true});return shell.openPath(dir)});
 const aiServerDefinition=()=>aiClientConfig.serverDefinition(process.execPath,path.join(__dirname,'ai-mcp.js'));
-const aiClientOptions=()=>({home:process.env.TERMINAL_WORKBENCH_AI_HOME||app.getPath('home'),appData:process.env.TERMINAL_WORKBENCH_AI_APPDATA||app.getPath('appData')});
+const aiClientOptions=()=>({home:process.env.TERMINAL_WORKBENCH_AI_HOME||app.getPath('home'),appData:process.env.TERMINAL_WORKBENCH_AI_APPDATA||app.getPath('appData'),claudeConfigDir:process.env.CLAUDE_CONFIG_DIR||process.env.TERMINAL_WORKBENCH_AI_HOME||app.getPath('home')});
 ipcMain.handle('ai-clients-status',()=>aiClientConfig.status(aiClientOptions(),aiServerDefinition()));
 ipcMain.handle('ai-client-install',(_,id)=>aiClientConfig.install(id,aiClientOptions(),aiServerDefinition()));
 ipcMain.handle('ai-client-uninstall',(_,id)=>aiClientConfig.uninstall(id,aiClientOptions()));
