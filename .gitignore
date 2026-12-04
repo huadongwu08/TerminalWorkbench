@@ -1,0 +1,11 @@
+﻿node_modules/
+dist/
+release*/
+log/
+*-test-profile/
+*-test-result.txt
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
