@@ -67,7 +67,7 @@ class ReverseTunnelManager{
       else{tunnel.status='error';tunnel.message=tunnel.lastError||'SSH 连接或远程转发失败';this._emit()}
     });
     try{
-      client.connect({...tunnel.ssh,hostHash:'sha256',hostVerifier:hash=>this.verifyHostKey(tunnel.ssh,hash),keepaliveInterval:30000,readyTimeout:20000,tryKeyboard:true});
+      client.connect({...tunnel.ssh,hostHash:'sha256',hostVerifier:(hash,verify)=>{try{const result=this.verifyHostKey(tunnel.ssh,hash);if(result&&typeof result.then==='function')result.then(ok=>verify(!!ok),()=>verify(false));else if(result!==undefined)verify(!!result)}catch{verify(false)}},keepaliveInterval:30000,readyTimeout:20000,tryKeyboard:true});
     }catch(error){this._attemptFailed(tunnel,error)}
   }
 

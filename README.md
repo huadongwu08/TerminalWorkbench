@@ -41,3 +41,7 @@ npm run build:win
 ## License
 
 This project is licensed under the MIT License. See [LICENSE](LICENSE).
+
+## 串口文件传输
+
+串口会话工作区提供 Xmodem 与 Ymodem 发送、接收。先连接串口，再选择协议和数据块大小（Xmodem 支持 128 字节或 1 KB；Ymodem 使用 1 KB），点击发送或接收并选择文件。Ymodem 接收时选择目标文件夹，可连续接收多个文件；已有同名文件会拒绝覆盖。传输期间终端输入和快捷输入会暂停，点击停止可取消；原始文件字节不会写入会话日志。传输要求 8 数据位且关闭软件 XON/XOFF 流控。Xmodem 不携带文件长度，接收文件尾部的填充字节会保留；需要准确长度时建议使用 Ymodem。设备端需使用相同协议；接收文件前让设备进入发送等待状态，发送文件前让设备进入接收等待状态。

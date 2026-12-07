@@ -7,14 +7,14 @@ class FakeClient extends EventEmitter{
   unforwardIn(host,port,cb){this.unbound={host,port};cb(null)}
   end(){this.ended=true;queueMicrotask(()=>this.emit('close'))}
 }
-const manager=new ReverseTunnelManager({ClientClass:class extends FakeClient{constructor(){super();clients.push(this)}},netModule:{createConnection(){const socket=new Duplex({read(){},write(chunk,_encoding,callback){localReceived+=chunk.toString();callback()}});localSockets.push(socket);return socket}},verifyHostKey:()=>true,onState:()=>{},setTimer:(fn,ms)=>{const timer={fn,ms,cancelled:false};timers.push(timer);return timer},clearTimer:timer=>{timer.cancelled=true}});
+const manager=new ReverseTunnelManager({ClientClass:class extends FakeClient{constructor(){super();clients.push(this)}},netModule:{createConnection(){const socket=new Duplex({read(){},write(chunk,_encoding,callback){localReceived+=chunk.toString();callback()}});localSockets.push(socket);return socket}},verifyHostKey:()=>Promise.resolve(true),onState:()=>{},setTimer:(fn,ms)=>{const timer={fn,ms,cancelled:false};timers.push(timer);return timer},clearTimer:timer=>{timer.cancelled=true}});
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 (async()=>{
   assert.throws(()=>manager.start({sessionId:'s',remotePort:0,localPort:80,ssh:{host:'host',username:'u'}}),/端口/);
   manager.start({sessionId:'s',sessionName:'ssh test',remotePort:18123,localPort:8081,ssh:{host:'example.test',port:22,username:'user',password:'pw'}});
   await delay(0);await delay(0);
   assert.strictEqual(manager.getState().status,'running');assert.strictEqual(clients[0].bind.host,REMOTE_BIND);assert.strictEqual(clients[0].bind.port,18123);
-  assert.strictEqual(clients[0].options.keepaliveInterval,30000);assert.strictEqual(clients[0].options.hostHash,'sha256');
+  assert.strictEqual(clients[0].options.keepaliveInterval,30000);assert.strictEqual(clients[0].options.hostHash,'sha256');let hostVerified=null;clients[0].options.hostVerifier('hash',value=>hostVerified=value);await delay(0);assert.strictEqual(hostVerified,true,'async host verification callback is honored');
   const channel=new PassThrough(),received=[];channel.on('data',data=>received.push(data.toString()));clients[0].emit('tcp connection',{destPort:18123},()=>channel,()=>{throw Error('should accept')});
   await delay(0);channel.write('request');await delay(0);assert(localSockets[0]);assert(localReceived.includes('request'),'remote channel is piped to local port');localSockets[0].push('response');await delay(0);assert(received.join('').includes('response'),'local response is piped back to remote channel');
   clients[0].emit('close');assert.strictEqual(manager.getState().status,'reconnecting');assert.strictEqual(timers.find(t=>t.ms===5000).ms,RECONNECT_DELAYS[0]*1000);

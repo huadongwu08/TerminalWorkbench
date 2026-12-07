@@ -1,7 +1,7 @@
 {
   "name": "terminal-workbench",
   "productName": "Terminal Workbench",
-  "version": "1.5.2",
+  "version": "1.5.11",
   "description": "Windows desktop terminal client with SSH, Telnet, serial and local MCP support",
   "private": true,
   "author": "Terminal Workbench",
@@ -52,7 +52,8 @@
       "tftp-server.js",
       "firmware-plugin.js",
       "calibration-formats.js",
-      "session-passwords.js"
+      "session-passwords.js",
+      "xymodem.js"
     ],
     "win": {
       "icon": "build/icon.ico",
