@@ -1,0 +1,1 @@
+(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory();else root.calibrationArchiveFormat=factory()})(globalThis,function(){return function(name){if(typeof name!=='string')return null;const lower=name.toLowerCase();if(lower.endsWith('.tar.gz')||lower.endsWith('.tgz'))return 'gzip-tar';if(lower.endsWith('.tar'))return 'tar';return null}});

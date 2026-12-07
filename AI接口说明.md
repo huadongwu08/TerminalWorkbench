@@ -29,7 +29,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\generate-ai-config.ps1
 
 - `list_sessions`：列出已保存会话，不返回密码。
 - `list_ports`：查看本机串口。
-- `create_session`：创建并保存 SSH、Telnet 或串口会话；密码默认明文保存；设置 `encryptPassword` 为 `true` 可使用 Windows 系统安全存储加密。默认 SSH 22、Telnet 23；串口默认 115200、8N1、无流控。
+- `create_session`：创建并保存 SSH、Telnet 或串口会话；密码以明文保存。默认 SSH 22、Telnet 23；串口默认 115200、8N1、无流控。旧版的 `encryptPassword` 加密选项已移除。
 - `open_connection`：打开已保存的会话；应用中会显示 AI 标签。连接需要时间，可查看连接状态。
 - `list_connections`：列出 AI 和手动打开的连接及状态。
 - `send_input`：发送原始文本；命令末尾需显式包含回车，例如 `\r`。

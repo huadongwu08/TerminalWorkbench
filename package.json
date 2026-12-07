@@ -1,7 +1,7 @@
 {
   "name": "terminal-workbench",
   "productName": "Terminal Workbench",
-  "version": "1.2.1",
+  "version": "1.5.2",
   "description": "Windows desktop terminal client with SSH, Telnet, serial and local MCP support",
   "private": true,
   "author": "Terminal Workbench",
@@ -32,6 +32,10 @@
     },
     "files": [
       "main.js",
+      "reverse-tunnel.js",
+      "local-ssh.js",
+      "remote-ssh-key.js",
+      "configure-local-sshd.ps1",
       "preload.js",
       "renderer.js",
       "index.html",
@@ -39,12 +43,16 @@
       "ai-bridge.js",
       "ai-mcp.js",
       "README.md",
-      "AI接口说明.md",
+      "AI鎺ュ彛璇存槑.md",
       "package.json",
       "generate-ai-config.ps1",
       "config-path.js",
       "ai-client-config.js",
-      "LICENSE"
+      "LICENSE",
+      "tftp-server.js",
+      "firmware-plugin.js",
+      "calibration-formats.js",
+      "session-passwords.js"
     ],
     "win": {
       "icon": "build/icon.ico",
