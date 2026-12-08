@@ -2,8 +2,9 @@ const assert=require('assert'),{EventEmitter}=require('events'),{PassThrough,Dup
 const {ReverseTunnelManager,RECONNECT_DELAYS,REMOTE_BIND,LOCAL_HOST}=require('../reverse-tunnel');
 const clients=[],timers=[],localSockets=[];let localReceived='';
 class FakeClient extends EventEmitter{
+  constructor(){super();this.binds=[]}
   connect(options){this.options=options;queueMicrotask(()=>this.emit('ready'))}
-  forwardIn(host,port,cb){this.bind={host,port};queueMicrotask(()=>cb(null))}
+  forwardIn(host,port,cb){this.bind={host,port};this.binds.push({host,port});queueMicrotask(()=>cb(null))}
   unforwardIn(host,port,cb){this.unbound={host,port};cb(null)}
   end(){this.ended=true;queueMicrotask(()=>this.emit('close'))}
 }
@@ -21,6 +22,16 @@ const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   const retry=timers.find(t=>t.ms===5000);retry.fn();await delay(0);await delay(0);assert.strictEqual(clients.length,2);assert.strictEqual(manager.getState().status,'running');
   const stopped=manager.stop();assert.strictEqual(stopped.status,'stopped');assert.deepStrictEqual(clients[1].unbound,{host:REMOTE_BIND,port:18123});
   assert.strictEqual(LOCAL_HOST,'127.0.0.1');assert.strictEqual(manager.getState().localPort,8081);manager.shutdown();
+  const multiClients=[],targets=[];
+  class MultiClient extends FakeClient{constructor(){super();multiClients.push(this)}}
+  const multiManager=new ReverseTunnelManager({ClientClass:MultiClient,netModule:{createConnection(options){targets.push(options.port);return new PassThrough()}},verifyHostKey:()=>true});
+  multiManager.start({sessionId:'multi',sessionName:'multi',forwards:[{remotePort:18080,localPort:2323,name:'SSH'},{remotePort:18765,localPort:41001,name:'AI'}],ssh:{host:'host',port:22,username:'user',password:'pw'}});
+  await delay(0);await delay(0);await delay(0);
+  assert.deepStrictEqual(multiClients[0].binds.map(x=>x.port),[18080,18765],'both SSH and AI ports are forwarded over one connection');
+  assert.strictEqual(multiManager.getState().forwards.length,2);
+  let accepted=false;multiClients[0].emit('tcp connection',{destPort:18765},()=>{accepted=true;return new PassThrough()},()=>{throw Error('AI port should be forwarded')});
+  await delay(0);assert(accepted&&targets.includes(41001),'incoming AI traffic is routed to the configured local MCP port');
+  multiManager.stop();
   const conflictClients=[],commands=[];
   class ConflictClient extends EventEmitter{
     constructor(){super();this.forwardCalls=0;conflictClients.push(this)}

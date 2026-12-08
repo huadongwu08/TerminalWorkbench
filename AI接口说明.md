@@ -52,4 +52,22 @@ SSH 首次连接仍需在应用窗口核对主机密钥。关闭应用后，本�
 
 再次打开“AI 接入”可选择“移除选中”，只会删除本接口对应的 `terminal-workbench` 条目。其他支持本地 stdio MCP 的客户端可使用“复制通用 JSON”，再粘贴到该客户端的 MCP 配置中。
 
+## 通过 SSH 反向隧道让远端设备调用
+
+打开“插件 → SSH 反向隧道”，填写远端 SSH 信息和“AI 接口远程端口”，再启动隧道。应用会额外建立一条远端回环端口转发：远端 `127.0.0.1:<AI 接口远程端口>` 指向 Windows 本机 AI MCP HTTP 服务。服务只监听 Windows 的 `127.0.0.1`，不直接暴露到局域网；隧道页面的“复制 MCP 配置”会复制设备端 MCP 客户端所需的 URL 和 Bearer token。
+
+设备端 MCP 客户端需支持 Streamable HTTP，并配置类似以下内容（具体字段形式按客户端调整）：
+
+```json
+{
+  "type": "http",
+  "url": "http://127.0.0.1:18765/mcp",
+  "headers": {
+    "Authorization": "Bearer <从隧道页面复制的令牌>"
+  }
+}
+```
+
+其中 `18765` 是远端转发端口，可在插件中修改；配置中的令牌必须通过“复制 MCP 配置”获取。停止隧道后，设备端无法再访问 Windows 应用。该接口可以读取会话输出、创建连接并发送命令，请只交给可信的设备和 AI 客户端。
+
 连接器启动时仍需 Terminal Workbench 正在运行。Codex、Claude Code 和 Claude Desktop 均采用 stdio MCP 配置；Claude Code 写入 `~/.claude.json` 的用户级 `mcpServers`，与桌面版的 `claude_desktop_config.json` 相互独立。ZCode 的用户级 MCP 服务写入 `mcp.servers`。配置格式参考 [Codex MCP 文档](https://developers.openai.com/codex/mcp/)、[Claude Code MCP 文档](https://code.claude.com/docs/en/mcp)、[Claude Code 配置目录说明](https://code.claude.com/docs/en/claude-directory)、[Claude Desktop MCP 入门文档](https://modelcontextprotocol.io/quickstart/user) 和 [ZCode MCP 文档](https://zcode.z.ai/cn/docs/mcp-services)。

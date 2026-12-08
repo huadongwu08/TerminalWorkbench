@@ -12,18 +12,20 @@ class ReverseTunnelManager{
     this.ClientClass=ClientClass;this.net=netModule;this.verifyHostKey=verifyHostKey;this.onState=onState;this.setTimer=setTimer;this.clearTimer=clearTimer;this.tunnel=null;
   }
 
-  start({sessionId,sessionName,remotePort,localPort,ssh}){
+  start({sessionId,sessionName,remotePort,localPort,forwards,ssh}){
     if(!sessionId||!ssh||typeof ssh.host!=='string'||!ssh.host.trim()||typeof ssh.username!=='string'||!ssh.username.trim())throw Error('所选 SSH 会话缺少主机或用户名');
-    if(!validPort(remotePort)||!validPort(localPort))throw Error('远程端口和本地端口必须是 1 到 65535 的整数');
+    const routes=Array.isArray(forwards)&&forwards.length?forwards.map(route=>({remotePort:Number(route.remotePort),localPort:Number(route.localPort),name:String(route.name||''),forceRelease:route.forceRelease!==false})):[{remotePort:Number(remotePort),localPort:Number(localPort),name:'SSH',forceRelease:true}];
+    if(routes.some(route=>!validPort(route.remotePort)||!validPort(route.localPort)))throw Error('远程端口和本地端口必须是 1 到 65535 的整数');
+    if(new Set(routes.map(route=>route.remotePort)).size!==routes.length)throw Error('每个转发服务必须使用不同的远程端口');
     if(this.tunnel&&!['stopped','error'].includes(this.tunnel.status))throw Error('已有反向隧道正在启动或运行');
-    this.tunnel={id:sessionId+'-'+Date.now(),sessionId,sessionName,remotePort,localPort,ssh,status:'connecting',message:'正在连接 SSH…',client:null,forwardActive:false,established:false,reconnectAttempts:0,reconnectTimer:null,forwardTimer:null,streams:new Set(),cancelled:false};
+    this.tunnel={id:sessionId+'-'+Date.now(),sessionId,sessionName,remotePort:routes[0].remotePort,localPort:routes[0].localPort,forwards:routes,ssh,status:'connecting',message:'正在连接 SSH…',client:null,forwardActive:false,established:false,reconnectAttempts:0,reconnectTimer:null,forwardTimer:null,streams:new Set(),cancelled:false};
     this._emit();this._connect(this.tunnel);return this.getState();
   }
 
   getState(){
     if(!this.tunnel)return null;
     const {id,sessionId,sessionName,remotePort,localPort,status,message,reconnectAttempts}=this.tunnel;
-    return {id,sessionId,sessionName,remotePort,localPort,status,message,reconnectAttempts,remoteBind:REMOTE_BIND,localHost:LOCAL_HOST};
+    return {id,sessionId,sessionName,remotePort,localPort,forwards:this.tunnel.forwards.map(route=>({...route})),status,message,reconnectAttempts,remoteBind:REMOTE_BIND,localHost:LOCAL_HOST};
   }
 
   _emit(){try{this.onState(this.getState())}catch{}}
@@ -38,7 +40,7 @@ class ReverseTunnelManager{
       if(tunnel.cancelled||this.tunnel!==tunnel||tunnel.client!==client){client.end();return}
       tunnel.message='SSH 已连接，正在申请远程端口…';this._emit();
       tunnel.forwardTimer=this.setTimer(()=>{tunnel.forwardTimer=null;if(tunnel.client===client&&!tunnel.forwardActive){tunnel.lastError='远程端口转发请求超时';client.end()}},30000);
-      this._requestForward(tunnel,client,false);
+      tunnel.activeForwards=[];this._requestForward(tunnel,client,0,new Set());
     });
     client.on('keyboard-interactive',(_name,_instructions,_lang,prompts,finish)=>{
       const password=typeof tunnel.ssh.password==='string'?tunnel.ssh.password:'';
@@ -46,9 +48,11 @@ class ReverseTunnelManager{
     });
     client.on('tcp connection',(_info,accept,reject)=>{
       if(tunnel.cancelled||this.tunnel!==tunnel||tunnel.status!=='running'){reject();return}
+      const route=tunnel.forwards.find(x=>x.remotePort===Number(_info?.destPort))||(!Number.isInteger(_info?.destPort)?tunnel.forwards[0]:null);
+      if(!route){reject();return}
       let channel,local;
       try{
-        channel=accept();local=this.net.createConnection({host:LOCAL_HOST,port:tunnel.localPort});
+        channel=accept();local=this.net.createConnection({host:LOCAL_HOST,port:route.localPort});
         tunnel.streams.add(channel);tunnel.streams.add(local);
         const cleanup=()=>{tunnel.streams.delete(channel);tunnel.streams.delete(local);if(!channel.destroyed)channel.destroy();if(!local.destroyed)local.destroy()};
         channel.once('close',cleanup);local.once('close',cleanup);channel.once('error',cleanup);local.once('error',cleanup);channel.pipe(local).pipe(channel);
@@ -71,32 +75,36 @@ class ReverseTunnelManager{
     }catch(error){this._attemptFailed(tunnel,error)}
   }
 
-  _requestForward(tunnel,client,releasedOccupiedPort){
-    try{client.forwardIn(REMOTE_BIND,tunnel.remotePort,error=>{
+  _requestForward(tunnel,client,index=0,releasedOccupiedPorts=new Set()){
+    if(index>=tunnel.forwards.length){
+      if(tunnel.forwardTimer){this.clearTimer(tunnel.forwardTimer);tunnel.forwardTimer=null}
+      tunnel.forwardActive=true;tunnel.established=true;tunnel.status='running';
+      tunnel.message='已运行：'+tunnel.forwards.map(x=>`${REMOTE_BIND}:${x.remotePort} → ${LOCAL_HOST}:${x.localPort}${x.name?' ('+x.name+')':''}`).join('；');this._emit();return;
+    }
+    const route=tunnel.forwards[index];
+    try{client.forwardIn(REMOTE_BIND,route.remotePort,error=>{
       if(tunnel.cancelled||this.tunnel!==tunnel||tunnel.client!==client){client.end();return}
       if(error){
-        if(!releasedOccupiedPort&&/unable to bind/i.test(error.message||'')){
-          tunnel.message=`远程端口 ${tunnel.remotePort} 已被占用，正在强制释放并重试…`;this._emit();
-          this._releaseRemotePort(tunnel,client,releaseError=>{
+        if(route.forceRelease&&!releasedOccupiedPorts.has(route.remotePort)&&/unable to bind/i.test(error.message||'')){
+          tunnel.message=`远程端口 ${route.remotePort} 已被占用，正在强制释放并重试…`;this._emit();
+          this._releaseRemotePort(tunnel,client,route.remotePort,releaseError=>{
             if(tunnel.cancelled||this.tunnel!==tunnel||tunnel.client!==client)return;
-            if(releaseError){tunnel.lastError=`远程端口 ${tunnel.remotePort} 被占用，强制释放失败：${releaseError.message}`;client.end();return}
-            this._requestForward(tunnel,client,true);
+            if(releaseError){tunnel.lastError=`远程端口 ${route.remotePort} 被占用，强制释放失败：${releaseError.message}`;client.end();return}
+            releasedOccupiedPorts.add(route.remotePort);this._requestForward(tunnel,client,index,releasedOccupiedPorts);
           });
           return;
         }
         if(tunnel.forwardTimer){this.clearTimer(tunnel.forwardTimer);tunnel.forwardTimer=null}
-        tunnel.lastError='远程端口转发失败：'+error.message;client.end();return;
+        tunnel.lastError=`远程端口 ${route.remotePort} (${route.name||'转发'}) 转发失败：${error.message}`;client.end();return;
       }
-      if(tunnel.forwardTimer){this.clearTimer(tunnel.forwardTimer);tunnel.forwardTimer=null}
-      tunnel.forwardActive=true;tunnel.established=true;tunnel.status='running';tunnel.message=`已运行：${REMOTE_BIND}:${tunnel.remotePort} → ${LOCAL_HOST}:${tunnel.localPort}`;this._emit();
+      tunnel.activeForwards.push(route);this._requestForward(tunnel,client,index+1,releasedOccupiedPorts);
     })}catch(error){
       if(tunnel.forwardTimer){this.clearTimer(tunnel.forwardTimer);tunnel.forwardTimer=null}
-      tunnel.lastError='远程端口转发失败：'+error.message;client.end();
+      tunnel.lastError=`远程端口 ${route.remotePort} 转发失败：${error.message}`;client.end();
     }
   }
 
-  _releaseRemotePort(tunnel,client,done){
-    const port=tunnel.remotePort;
+  _releaseRemotePort(tunnel,client,port,done){
     const command=`port=${port}
 if command -v lsof >/dev/null 2>&1; then
   pids=$(lsof -t -iTCP:$port -sTCP:LISTEN 2>/dev/null || true)
@@ -139,7 +147,13 @@ fi`;
     tunnel.cancelled=true;if(tunnel.reconnectTimer){this.clearTimer(tunnel.reconnectTimer);tunnel.reconnectTimer=null}if(tunnel.forwardTimer){this.clearTimer(tunnel.forwardTimer);tunnel.forwardTimer=null}
     for(const stream of tunnel.streams){try{stream.destroy()}catch{}}tunnel.streams.clear();
     const client=tunnel.client;tunnel.client=null;
-    if(client){if(tunnel.forwardActive){try{client.unforwardIn(REMOTE_BIND,tunnel.remotePort,()=>client.end())}catch{client.end()}}else{try{client.end()}catch{}}}
+    if(client){
+      if(tunnel.forwardActive){
+        const pending=[...tunnel.forwards];
+        const unforwardNext=()=>{const route=pending.shift();if(!route){client.end();return}try{client.unforwardIn(REMOTE_BIND,route.remotePort,error=>{if(error)tunnel.lastError='无法关闭远程转发 '+route.remotePort+'：'+error.message;unforwardNext()})}catch{unforwardNext()}};
+        unforwardNext();
+      }else{try{client.end()}catch{}}
+    }
     tunnel.forwardActive=false;tunnel.status='stopped';tunnel.message='反向隧道已停止';this._emit();return this.getState();
   }
 
