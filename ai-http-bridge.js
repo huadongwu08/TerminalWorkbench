@@ -1,6 +1,6 @@
 const http=require('http');
 const crypto=require('crypto');
-const {tools}=require('./ai-mcp');
+const {tools,interactiveClient}=require('./ai-mcp');
 
 const PROTOCOLS=['2025-06-18','2025-03-26','2024-11-05'];
 function safeEqual(actual,expected){
@@ -11,7 +11,7 @@ function createAiHttpBridge({api,token,host='127.0.0.1',port=0}){
   const server=http.createServer(async(req,res)=>{
     const url=new URL(req.url,'http://127.0.0.1');
     const authorization=req.headers.authorization||'';
-    if(!safeEqual(authorization,`Bearer ${token}`)){res.writeHead(401,{'WWW-Authenticate':'Bearer'});res.end();return}
+    if(!safeEqual(authorization,`Bearer ${typeof token==='function'?token():token}`)){res.writeHead(401,{'WWW-Authenticate':'Bearer'});res.end();return}
     if(url.pathname!=='/mcp'){res.writeHead(404);res.end();return}
     if(req.method!=='POST'){res.writeHead(405,{Allow:'POST'});res.end();return}
     const contentType=String(req.headers['content-type']||'').split(';')[0].trim().toLowerCase();
@@ -62,9 +62,19 @@ async function dispatch(message,api){
     try{
       let value;
       switch(name){
+        case 'get_interactive_client':value=interactiveClient();break;
         case 'list_sessions':value=api.listSessions();break;
         case 'list_connections':value=api.listConnections();break;
         case 'list_ports':value=api.listPorts();break;
+        case 'tftp_status':value=api.tftpState();break;
+        case 'tftp_start':value=api.tftpStart();break;
+        case 'tftp_stop':value=api.tftpStop();break;
+        case 'tftp_list':value=api.tftpList(args.path??'');break;
+        case 'tftp_read_file':value=api.tftpRead(args.path,args.offset,args.length);break;
+        case 'tftp_write_file':value=api.tftpWrite(args.path,args.offset,args.data);break;
+        case 'list_session_notes':value=api.listSessionNotes(args.session_id);break;
+        case 'set_session_note':value=api.setSessionNote(args.session_id,args.key,args.value);break;
+        case 'delete_session_note':value=api.deleteSessionNote(args.session_id,args.key);break;
         case 'create_session':value=api.createSession(args);break;
         case 'open_connection':value=api.open(args.session_id);break;
         case 'read_output':value=api.read(args.connection_id,args.cursor??0);break;

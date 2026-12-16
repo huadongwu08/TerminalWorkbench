@@ -8,9 +8,9 @@ function clientPaths({home=process.env.USERPROFILE||require('os').homedir(),appD
     {id:'zcode',name:'ZCode',format:'zcode',file:path.join(home,'.zcode','cli','config.json')}
   ];
 }
-function serverDefinition(command,script){return {command,args:[script],env:{ELECTRON_RUN_AS_NODE:'1'}}}
+function serverDefinition(command,script){return {command,args:[script],env:{ELECTRON_RUN_AS_NODE:'1',__COMPAT_LAYER:'RUNASINVOKER'}}}
 function tomlString(value){return JSON.stringify(String(value))}
-function tomlBlock(server){return `[mcp_servers.${SERVER}]\ncommand = ${tomlString(server.command)}\nargs = [${server.args.map(tomlString).join(', ')}]\n\n[mcp_servers.${SERVER}.env]\nELECTRON_RUN_AS_NODE = "1"`}
+function tomlBlock(server){return `[mcp_servers.${SERVER}]\ncommand = ${tomlString(server.command)}\nargs = [${server.args.map(tomlString).join(', ')}]\n\n[mcp_servers.${SERVER}.env]\n${Object.entries(server.env||{}).map(([key,value])=>`${key} = ${tomlString(value)}`).join('\n')}`}
 function removeTomlServer(text){const lines=String(text||'').split(/\r?\n/),kept=[];let skipping=false;for(const line of lines){const header=line.match(/^\s*\[([^\]]+)\]\s*(?:#.*)?$/);if(header)skipping=header[1]===`mcp_servers.${SERVER}`||header[1].startsWith(`mcp_servers.${SERVER}.`);if(!skipping)kept.push(line)}return kept.join('\n').replace(/\n{3,}$/,'\n\n').trimEnd()}
 function loadJson(file){if(!fs.existsSync(file))return {};const parsed=JSON.parse(fs.readFileSync(file,'utf8'));if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))throw Error('配置文件顶层必须是 JSON 对象：'+file);return parsed}
 function writeJsonConfig(client,server,remove){const data=loadJson(client.file);if(client.format==='mcpServers'||client.format==='claude-code'){if(!data.mcpServers||typeof data.mcpServers!=='object'||Array.isArray(data.mcpServers))data.mcpServers={};if(remove)delete data.mcpServers[SERVER];else data.mcpServers[SERVER]=server;if(!Object.keys(data.mcpServers).length)delete data.mcpServers}

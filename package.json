@@ -1,8 +1,8 @@
 {
   "name": "terminal-workbench",
   "productName": "Terminal Workbench",
-  "version": "1.5.14",
-  "description": "Windows desktop terminal client with SSH, Telnet, serial and local MCP support",
+  "version": "1.5.63",
+  "description": "面向设备调试的 Windows 多标签终端，支持 SSH、Telnet、串口、TFTP 文件传输、反向隧道，以及通过 MCP 接入 Codex 和 Claude Code。",
   "private": true,
   "author": "Terminal Workbench",
   "main": "main.js",
@@ -12,10 +12,13 @@
     "test": "node tests/run.js"
   },
   "dependencies": {
-    "@xterm/xterm": "^5.5.0",
     "@xterm/addon-fit": "^0.10.0",
+    "@xterm/addon-search": "^0.16.0",
+    "@xterm/xterm": "^5.5.0",
+    "node-pty": "^1.1.0",
     "serialport": "^13.0.0",
-    "ssh2": "^1.16.0"
+    "ssh2": "^1.16.0",
+    "tar": "^7.5.24"
   },
   "devDependencies": {
     "electron": "35.7.5",
@@ -36,29 +39,39 @@
       "local-ssh.js",
       "remote-ssh-key.js",
       "configure-local-sshd.ps1",
+      "serial-owner.ps1",
       "preload.js",
       "renderer.js",
+      "tftp-transfer-ui.js",
       "index.html",
       "style.css",
       "ai-bridge.js",
+      "ai-tftp-files.js",
       "ai-http-bridge.js",
       "ai-mcp.js",
       "README.md",
-      "AI鎺ュ彛璇存槑.md",
+      "AI接口说明.md",
       "package.json",
       "generate-ai-config.ps1",
       "config-path.js",
+      "app-config.js",
       "ai-client-config.js",
       "LICENSE",
       "tftp-server.js",
+      "tftp-archive.js",
+      "tftp-transfer-config.js",
       "firmware-plugin.js",
       "calibration-formats.js",
       "session-passwords.js",
+      "local-agent-sessions.js",
+      "terminal-workbench-session.skill.md",
       "xymodem.js",
-      "ssh-host-trust.js"
+      "ssh-host-trust.js",
+      "mcp-interactive.py"
     ],
     "win": {
       "icon": "build/icon.ico",
+      "requestedExecutionLevel": "requireAdministrator",
       "target": [
         {
           "target": "nsis",

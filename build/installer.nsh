@@ -71,9 +71,25 @@ FunctionEnd
 !macro customInstall
   ${If} $wbBackupDir != ""
     IfFileExists "$wbBackupDir\config\*.*" 0 wbRestoreLogs
-    IfFileExists "$INSTDIR\config\*.*" wbRestoreLogs 0
+    IfFileExists "$INSTDIR\config\*.*" wbRestoreMissingConfig 0
       ClearErrors
       CopyFiles /SILENT "$wbBackupDir\config" "$INSTDIR"
+      IfErrors wbRestoreFailed
+      Goto wbRestoreLogs
+    wbRestoreMissingConfig:
+      ClearErrors
+      IfFileExists "$INSTDIR\config\service-state.json" +3 0
+      IfFileExists "$wbBackupDir\config\service-state.json" 0 +2
+      CopyFiles /SILENT "$wbBackupDir\config\service-state.json" "$INSTDIR\config"
+      IfFileExists "$INSTDIR\config\tftp-server.json" +3 0
+      IfFileExists "$wbBackupDir\config\tftp-server.json" 0 +2
+      CopyFiles /SILENT "$wbBackupDir\config\tftp-server.json" "$INSTDIR\config"
+      IfFileExists "$INSTDIR\config\reverse-tunnel.json" +3 0
+      IfFileExists "$wbBackupDir\config\reverse-tunnel.json" 0 +2
+      CopyFiles /SILENT "$wbBackupDir\config\reverse-tunnel.json" "$INSTDIR\config"
+      IfFileExists "$INSTDIR\config\tftp-transfer-config.json" +3 0
+      IfFileExists "$wbBackupDir\config\tftp-transfer-config.json" 0 +2
+      CopyFiles /SILENT "$wbBackupDir\config\tftp-transfer-config.json" "$INSTDIR\config"
       IfErrors wbRestoreFailed
     wbRestoreLogs:
     IfFileExists "$wbBackupDir\log\*.*" 0 wbRestoreDone

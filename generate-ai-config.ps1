@@ -11,7 +11,7 @@ else{$node=Get-Command node.exe -ErrorAction SilentlyContinue;if(-not $node){thr
 $scriptFile=(Resolve-Path -LiteralPath $scriptFile).Path
 if($Format -eq 'Json'){
   $server=[ordered]@{command=$command;args=@($scriptFile)}
-  if($useElectron){$server.env=@{ELECTRON_RUN_AS_NODE='1'}}
+  if($useElectron){$server.env=@{ELECTRON_RUN_AS_NODE='1';__COMPAT_LAYER='RUNASINVOKER'}}
   $config=@{mcpServers=@{'terminal-workbench'=$server}}
   $config | ConvertTo-Json -Depth 5
 }else{
@@ -20,5 +20,5 @@ if($Format -eq 'Json'){
   '[mcp_servers.terminal_workbench]'
   'command = '+$quotedCommand
   'args = ['+$quotedArg+']'
-  if($useElectron){'';'[mcp_servers.terminal_workbench.env]';'ELECTRON_RUN_AS_NODE = "1"'}
+  if($useElectron){'';'[mcp_servers.terminal_workbench.env]';'ELECTRON_RUN_AS_NODE = "1"';'__COMPAT_LAYER = "RUNASINVOKER"'}
 }
