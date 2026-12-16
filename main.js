@@ -82,7 +82,21 @@ ipcMain.handle('tftp-stop',()=>{setServiceState('tftp',false);tftpServer.stop();
 ipcMain.handle('list',()=>load().map(({secret,passwordEncrypted,...x})=>({...x,aiNotes:normalizeAiNotes(x.aiNotes),passwordUnavailable:!!secret,hasPassword:!!(secret||x.password)})));
 ipcMain.handle('read-saved-password',(_,id)=>{const s=load().find(item=>item.id===id);if(!s)throw Error('会话不存在');return s.secret?safeStorage.decryptString(Buffer.from(s.secret,'base64')):(s.password||'')});
 ipcMain.handle('save',(_,input)=>{const all=load(),old=all.find(x=>x.id===input.id),s={...input};if(input.preInput!==undefined)s.preInput=validatePreInput(input.preInput);else if(old&&old.type===s.type&&old.preInput)s.preInput=old.preInput;else delete s.preInput;if(['codex','claude'].includes(s.type))delete s.preInput;delete s.loginCommands;delete s.loginCommandDelayMs;s.aiNotes=normalizeAiNotes(s.aiNotes);delete s.secret;delete s.hasPassword;delete s.passwordUnavailable;delete s.passwordEncrypted;if(old&&old.type===s.type&&old.agentSessionId&&!s.agentSessionId)s.agentSessionId=old.agentSessionId;if(old&&old.type===s.type&&old.agentProfileId&&!s.agentProfileId)s.agentProfileId=old.agentProfileId;if(old&&old.type!==s.type){delete s.agentSessionId;delete s.agentProfileId;}const supplied=typeof input.password==='string',password=supplied?input.password:old?.password;delete s.password;if(supplied&&password){s.password=password}else if(old?.secret){s.secret=old.secret}else if(password){s.password=password}save([...all.filter(x=>x.id!==s.id),s])});
-ipcMain.handle('delete',async(_,id)=>{const all=load(),session=all.find(x=>x.id===id);if(!session)return false;for(const [connectionId,connection] of [...connections])if(connection.sessionId===id)await close(connectionId);if(session.agentSessionId&&session.type==='codex')await deleteCodex(session.agentSessionId);else if(session.agentSessionId&&session.type==='claude')await deleteClaude(session.agentSessionId);if(session.agentProfileId&&session.type==='codex')await deleteCodexProfile(session.agentProfileId);save(all.filter(x=>x.id!==id));return true});
+ipcMain.handle('delete',async(_,id,options)=>{
+  const session=load().find(x=>x.id===id);
+  if(!session)return false;
+  for(const [connectionId,connection] of [...connections])if(connection.sessionId===id)await close(connectionId);
+  if(session.type==='codex'&&session.agentSessionId&&!options?.localOnly){
+    try{await deleteCodex(session.agentSessionId)}
+    catch(error){return {codexError:error.message}}
+  }else if(session.agentSessionId&&session.type==='claude')await deleteClaude(session.agentSessionId);
+  const current=load().find(x=>x.id===id);
+  if(!current)return false;
+  if(current.type!==session.type||current.agentSessionId!==session.agentSessionId)throw Error('会话已变更，请刷新后重试。');
+  if(current.agentProfileId&&current.type==='codex')await deleteCodexProfile(current.agentProfileId);
+  save(load().filter(x=>x.id!==id));
+  return true;
+});
 ipcMain.handle('ports',()=>SerialPort.list());
 ipcMain.handle('disconnect',(_,id)=>close(id));
 function logField(value){return String(value??'').replace(/[\r\n\x00-\x1f\x7f]+/g,' ').trim()}
@@ -111,7 +125,7 @@ async function startAttachedAgent(targetId,provider,id=crypto.randomUUID()){
       proc.onExit(({exitCode})=>{if(!c.closed){setConnectionStatus(c,'closed');send(c,'\r\n[Codex Agent exited: '+exitCode+']\r\n');Promise.resolve(c.cleanup?.()).catch(error=>console.error('Agent profile cleanup failed:',error))}});
     }else{
       const configDir=configurationDirectory(),configFile=path.join(configDir,'agent-'+id+'.mcp.json'),promptFile=path.join(configDir,'agent-'+id+'.instructions.md');
-      const mcp={mcpServers:{'terminal-workbench':{command:process.execPath,args:[path.join(__dirname,'ai-mcp.js')],env:{ELECTRON_RUN_AS_NODE:'1',__COMPAT_LAYER:'RUNASINVOKER',TERMINAL_WORKBENCH_BOUND_CONNECTION_ID:targetId}}}};
+      const mcp={mcpServers:{TW:{command:process.execPath,args:[path.join(__dirname,'ai-mcp.js')],env:{ELECTRON_RUN_AS_NODE:'1',__COMPAT_LAYER:'RUNASINVOKER',TERMINAL_WORKBENCH_BOUND_CONNECTION_ID:targetId}}}};
       fs.writeFileSync(configFile,JSON.stringify(mcp,null,2),'utf8');fs.writeFileSync(promptFile,instructions,'utf8');
       c.cleanup=async()=>{for(const file of [configFile,promptFile])try{await fs.promises.unlink(file)}catch(error){if(error.code!=='ENOENT')throw error}};
       const quote=value=>String(value).replace(/'/g,"''"),command='& claude.cmd --session-id '+id+' --strict-mcp-config --mcp-config '+quote(configFile)+' --append-system-prompt-file '+quote(promptFile);

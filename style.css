@@ -38,13 +38,20 @@ header{-webkit-app-region:drag;padding-right:150px}header button,header input,he
 .session-extra-options{margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
 .workspace-actions #copy-log-status{font-size:11px;color:#9bd7ce;white-space:nowrap}.workspace-actions #copy-session-log{padding:6px 9px;font-size:12px}
 .session-extra-options{margin-bottom:18px}.session-extra-options>label[for="ai-notes"]{display:block;margin-top:8px}#ai-notes{margin:6px 0;min-height:64px}
-dialog .dialog-close-top{position:absolute;top:16px;right:18px;width:36px;height:34px;padding:0;display:grid;place-items:center;font-size:23px;line-height:1;z-index:2}dialog:has(> .dialog-close-top) h3:first-of-type{padding-right:44px}#terminal-search-results .search-results-head{padding-right:48px}#settings-close,#search-results-close{display:none}
+dialog .dialog-close-top{position:absolute;top:16px;right:18px;width:36px;height:34px;padding:0;display:grid;place-items:center;font-size:23px;line-height:1;z-index:2}dialog:has(> .dialog-close-top) h3:first-of-type{padding-right:44px}#terminal-search-results .search-results-head{padding-right:48px}#search-results-close{display:none}
 .app-message-text{margin:0 0 18px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}.app-message-text:empty{display:none}
 
 /* In-terminal search */
 .terminal-search{display:flex;align-items:center;gap:8px;padding:7px 10px;background:#111d2a;border:1px solid #25384b;border-radius:9px;margin:0 0 8px;color:#c6d3df;flex-wrap:wrap}.terminal-search[hidden]{display:none}.terminal-search>input[type=search]{width:min(280px,32vw);min-width:160px;background:#0a131e;color:#e2ebf3;border:1px solid #35506a;border-radius:6px;padding:7px 9px;outline:none}.terminal-search>input[type=search]:focus{border-color:#6aa6c4;box-shadow:0 0 0 2px #39739744}.terminal-search label{display:inline-flex;align-items:center;gap:4px;font-size:12px;white-space:nowrap}.terminal-search input[type=checkbox]{accent-color:#61a9c7}.terminal-search span[role=status]{font-size:12px;color:#91a9ba;min-width:84px}.terminal-search button{padding:5px 9px}.terminal-search button:last-child{font-size:18px;line-height:1;padding:4px 9px}
 
-.workspace-actions #copy-session-log,.workspace-actions #search-session-log{width:116px;height:32px;padding:6px 9px;font-size:12px;white-space:nowrap}.hide-interface-hints .sidebar-hint,.hide-interface-hints .workspace-hint{display:none}.hide-interface-hints #session-filter{margin-bottom:10px}header{position:relative}.header-meta{position:absolute;left:50%;transform:translateX(-50%);margin:0;pointer-events:none}.header-tools{position:relative;z-index:1}.settings-toggle{display:flex;align-items:center;gap:8px;margin:18px 0}.settings-toggle input{width:auto;margin:0}#settings-dialog{width:min(500px,90vw)}.settings-section{padding:12px 0;border-top:1px solid var(--border)}.settings-section h4{margin:0 0 5px;font-size:13px}.settings-section p{margin:0;line-height:1.5}.settings-section .toolbar{margin:9px 0 0}.settings-footer{justify-content:flex-end;margin-top:14px}
+.workspace-actions #copy-session-log,.workspace-actions #search-session-log{width:116px;height:32px;padding:6px 9px;font-size:12px;white-space:nowrap}.hide-interface-hints .sidebar-hint,.hide-interface-hints .workspace-hint{display:none}.hide-interface-hints #session-filter{margin-bottom:10px}header{position:relative}.header-meta{position:absolute;left:50%;transform:translateX(-50%);margin:0;pointer-events:none}.header-tools{position:relative;z-index:1}.settings-toggle{display:flex;align-items:center;gap:8px;margin:18px 0}.settings-toggle input{width:auto;margin:0}#settings-dialog{box-sizing:border-box;width:min(520px,92vw);max-height:calc(100vh - 144px);overflow:auto;padding:22px}
+#settings-dialog>h3{margin:0 0 20px;line-height:24px}
+#settings-dialog .settings-section+.settings-section{margin-top:12px}
+#settings-dialog .settings-toggle{margin:10px 0 0;gap:10px;align-self:flex-start}
+#settings-dialog .settings-toggle input{width:16px;height:16px;flex:none}
+#settings-dialog .toolbar{flex-wrap:wrap;gap:10px}
+body:has(#settings-dialog[open])>header,#settings-dialog .dialog-close-top{-webkit-app-region:no-drag}
+.settings-section{flex:none;padding:16px 18px;background:var(--surface);border:1px solid #30445a;border-radius:9px}.settings-section h4{margin:0;font-size:14px;line-height:20px}.settings-section p{margin:6px 0 0;line-height:1.65}.settings-section .toolbar{margin:12px 0 0}
 .workspace-actions #copy-session-log,.workspace-actions #search-session-log{width:34px;height:34px;padding:7px;display:inline-flex;align-items:center;justify-content:center}.workspace-icon-button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .hide-interface-hints .input-editor-hint{display:none}
 .workspace-actions #copy-log-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.workspace-actions #copy-session-log.copy-success{color:#52df8f;border-color:#52df8f}
@@ -64,3 +71,81 @@ dialog .dialog-close-top{position:absolute;top:16px;right:18px;width:36px;height
 body:has(#tftp-transfer-dialog[open]) > header,
 #tftp-transfer-dialog, #tftp-transfer-close { -webkit-app-region:no-drag; }
 #tftp-transfer-dialog { box-sizing:border-box; max-height:calc(100vh - 144px); overflow:auto; }
+
+/* Shared control surfaces. Keep menu rows flat and user-selected quick colors intact. */
+:root{--control-edge:#405971;--control-face:linear-gradient(180deg,#ffffff0f,#ffffff03 48%,#0000000d);--control-depth:inset 0 1px 0 #ffffff12,0 2px 3px #02091442;--focus-ring:#62e3d0}
+button:not(.context-menu button){
+  background-image:var(--control-face);box-shadow:var(--control-depth);
+  transition:background-color .13s,border-color .13s,box-shadow .13s,color .13s;
+}
+button:where(:not(.context-menu button)){border-color:var(--control-edge);font-weight:500}
+button.primary{background-color:#146d68;border-color:#389e97;font-weight:600}
+button.primary:enabled:hover{background-color:#197e77;border-color:#58cdc1}
+button:enabled:hover:not(.context-menu button){border-color:#6196ae;box-shadow:inset 0 1px 0 #ffffff20,0 2px 5px #03091355}
+button:enabled:active:not(.context-menu button){background-image:linear-gradient(#020b1740,#020b170d);box-shadow:inset 0 2px 4px #02091866;border-color:#609aab}
+button:disabled:not(.context-menu button){opacity:.55;box-shadow:none;background-image:none}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+:is(input:not([type=checkbox],[type=radio],[type=color],[type=range]),select,textarea):not(.xterm-helper-textarea){
+  border-color:#384f66;box-shadow:inset 0 2px 4px #03091452,0 1px 0 #ffffff08;
+  transition:border-color .14s,box-shadow .14s;
+}
+:is(input,textarea,select):enabled:hover:not(.xterm-helper-textarea){border-color:#56778d}
+:is(input,textarea,select):enabled:focus:not(.xterm-helper-textarea){border-color:#4bcbbb}
+input::placeholder,textarea::placeholder{color:#8499ae}
+input[type=checkbox],input[type=radio]{accent-color:var(--accent);cursor:pointer}
+dialog{border-color:#405975;box-shadow:0 22px 64px #01060fc2,inset 0 1px 0 #ffffff0d}
+dialog .dialog-close-top,#ai-close-top,.plugin-dialog-head>button{color:#c1d4e4;background-color:#1c2e42;border-color:#3c536c;border-radius:8px}
+dialog .dialog-close-top:enabled:hover,#ai-close-top:enabled:hover,.plugin-dialog-head>button:enabled:hover{background-color:#763849;color:white;border-color:#ce7685}
+.plugin-card:enabled:hover{background-color:#173040}
+@media(prefers-reduced-motion:reduce){button:not(.context-menu button),input,select,textarea{transition:none!important}}
+/* TFTP shares one service and directory across all sessions. */
+@media(max-width:1130px){header .header-meta{display:none}}
+@media(max-width:850px){header .brand-text{display:none}}
+@media(max-width:620px){header .brand-mark{display:none}header .header-tools{gap:3px}header .header-tool{padding:6px 4px}}
+#tftp-transfer-dialog{width:min(770px,96vw);max-height:calc(100vh - 132px);padding:0;overflow:hidden}
+#tftp-transfer-dialog[open]{display:flex;flex-direction:column}
+#tftp-transfer-dialog [hidden]{display:none!important}
+#tftp-transfer-dialog h3{margin:0;padding:20px 66px 16px 22px;line-height:24px}
+.transfer-scroll{overflow:auto;min-height:0;padding:0 22px 12px;scrollbar-gutter:stable}
+#tftp-service{background:#101c2c;border:1px solid #314860;border-radius:10px;padding:12px 15px}
+#tftp-service .firmware-server{margin:0 0 10px;gap:12px;color:var(--text)}
+.firmware-server strong{font-size:14px}
+#firmware-status{color:#bbcad7;margin-right:auto}
+#firmware-status.running{color:#65e1c9}
+#firmware-status:before{content:'';display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:currentColor}
+#firmware-stop{color:#ffb9b3}
+#firmware-error:empty{display:none}
+#firmware-error{margin:9px 0 0;overflow-wrap:anywhere}
+#tftp-transfer-dialog :is(input,select,textarea){margin:0;min-width:0;padding:8px 10px}
+#tftp-transfer-dialog label{display:block;margin:0 0 6px;color:#bfd2e1;font-size:12px}
+#tftp-service .firmware-root label{margin:0;flex:none}
+.transfer-tabs,.transfer-footer{display:flex;align-items:center;gap:9px}
+.transfer-tabs{margin:12px 0 14px;border-bottom:1px solid var(--border)}
+.transfer-tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;box-shadow:none;padding:9px 12px;color:#a2b7cb}
+.transfer-tabs button[aria-pressed=true]{border-color:var(--accent);color:#72e0d2}
+#tftp-transfer-target{margin-left:auto;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#tftp-transfer-presets{margin:0 0 12px;color:#a5c1d5;font-size:12px}
+#tftp-transfer-presets summary{cursor:pointer;width:fit-content;color:#8fd5d0}
+#tftp-transfer-presets .quick-text-row{margin-top:8px}
+.transfer-grid{display:grid;grid-template-columns:1fr 1fr 1.35fr;gap:14px;margin:0 0 12px}
+.transfer-grid>div{min-width:0}
+.transfer-grid.destination{grid-template-columns:1.3fr 1fr;margin-top:12px}
+.transfer-grid.destination:has(#tftp-transfer-name[hidden]){grid-template-columns:1fr;gap:0}
+#tftp-transfer-dialog textarea{resize:vertical;font:13px/1.5 Consolas,monospace}
+#tftp-transfer-note{margin:5px 0 0}
+.transfer-footer{padding:13px 22px;background:#111e2e;border-top:1px solid #32465d;justify-content:flex-end}
+.transfer-footer button{flex:none}
+#tftp-transfer-message{margin-right:auto;overflow-wrap:anywhere;max-height:48px;overflow:auto}
+#firmware-addresses{overflow-wrap:anywhere}
+#firmware-page .firmware-row{box-shadow:none;background-image:none}
+#firmware-page .firmware-row:hover{background-color:#1e3448}
+@media(max-width:650px){.transfer-grid,.transfer-grid.destination{grid-template-columns:1fr;gap:10px}.transfer-footer,.firmware-root,.firmware-server,.transfer-tabs,.firmware-nav,.firmware-folder-form{flex-wrap:wrap}#tftp-transfer-message{flex-basis:100%}#firmware-root{flex:1 0 65%}.transfer-scroll{padding:0 14px 10px}.transfer-footer{padding:10px 14px}}
+.settings-language{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:12px 0}
+.settings-language select{width:50%;max-width:220px;margin:0}
+html[lang=en] .header-meta{display:none}
+html[lang=en] .ai-actions,html[lang=en] .workspace-actions{flex-wrap:wrap}
+html[lang=en] .header-tool{padding-inline:7px}
+html[lang=en] .context-menu{max-width:calc(100vw - 20px);width:max-content}
+html[lang=en] .session-preinput-row,html[lang=en] .transfer-footer{flex-wrap:wrap}
+html[lang=en] .quick-text-row select{min-width:0}
+@media(max-width:930px){html[lang=en] header .brand-text{display:none}}

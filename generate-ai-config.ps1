@@ -12,13 +12,13 @@ $scriptFile=(Resolve-Path -LiteralPath $scriptFile).Path
 if($Format -eq 'Json'){
   $server=[ordered]@{command=$command;args=@($scriptFile)}
   if($useElectron){$server.env=@{ELECTRON_RUN_AS_NODE='1';__COMPAT_LAYER='RUNASINVOKER'}}
-  $config=@{mcpServers=@{'terminal-workbench'=$server}}
+  $config=@{mcpServers=@{'TW'=$server}}
   $config | ConvertTo-Json -Depth 5
 }else{
   $quotedCommand=ConvertTo-Json -InputObject $command -Compress
   $quotedArg=ConvertTo-Json -InputObject $scriptFile -Compress
-  '[mcp_servers.terminal_workbench]'
+  '[mcp_servers.TW]'
   'command = '+$quotedCommand
   'args = ['+$quotedArg+']'
-  if($useElectron){'';'[mcp_servers.terminal_workbench.env]';'ELECTRON_RUN_AS_NODE = "1"';'__COMPAT_LAYER = "RUNASINVOKER"'}
+  if($useElectron){'';'[mcp_servers.TW.env]';'ELECTRON_RUN_AS_NODE = "1"';'__COMPAT_LAYER = "RUNASINVOKER"'}
 }

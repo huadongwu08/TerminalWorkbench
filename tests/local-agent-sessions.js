@@ -6,7 +6,7 @@ const path=require('path');
 const {deleteClaude,deleteCodex,SKILL_RULES,createTerminalLineEditor,writeCodexProfile,deleteCodexProfile}=require('../local-agent-sessions');
 
 assert.match(SKILL_RULES,/Terminal Workbench/);
-assert.match(SKILL_RULES,/terminal-workbench.*MCP tools/i);
+assert.match(SKILL_RULES,/TW means Terminal Workbench MCP/);
 assert(require('../package.json').build.files.includes('terminal-workbench-session.skill.md'));
 console.log('PASS app-specific session skill is loaded and included in packaged builds');
 
@@ -60,9 +60,24 @@ console.log('PASS app-specific session skill is loaded and included in packaged 
     await assert.rejects(deleteCodex('../not-a-session'),/Codex session ID|Codex/);
     if(process.platform==='win32'){
       const shim=path.join(root,'bin'),marker=path.join(root,'codex-delete-retried');fs.mkdirSync(shim);
-      fs.writeFileSync(path.join(shim,'codex.cmd'),`@echo off\r\nif exist "${marker}" exit /b 0\r\necho active writer 1>&2\r\necho retry>"${marker}"\r\nexit /b 1\r\n`);
+      fs.writeFileSync(path.join(shim,'codex.cmd'),'@echo off\r\nnode "%~dp0mock.cjs"\r\n');
+      fs.writeFileSync(path.join(shim,'mock.cjs'),`
+        const fs=require('fs'),marker=${JSON.stringify(marker)};
+        require('readline').createInterface({input:process.stdin}).on('line',line=>{
+          const {id,method,params}=JSON.parse(line);
+          if(id===undefined)return;
+          const response={id,result:{}};
+          if(method==='thread/delete'){
+            if(!fs.existsSync(marker)){fs.writeFileSync(marker,params.threadId);response.error={message:'already has an active writer'}}
+            else if(fs.readFileSync(marker,'utf8')!==params.threadId)response.error={message:'no rollout found for thread id'};
+          }else if(method!=='initialize')response.error={message:'Unexpected method'};
+          console.log(JSON.stringify(response));
+        });`);
       const oldPath=process.env.PATH;process.env.PATH=shim+';'+oldPath;
-      try{await deleteCodex(crypto.randomUUID());assert(fs.existsSync(marker),'Codex deletion retries after its active writer exits')}finally{process.env.PATH=oldPath}
+      try{
+        const id=crypto.randomUUID();await deleteCodex(id);assert.equal(fs.readFileSync(marker,'utf8'),id);
+        await assert.rejects(deleteCodex(crypto.randomUUID()),/未找到原始对话/);
+      }finally{process.env.PATH=oldPath}
       console.log('PASS Codex deletion retries a transient active-writer conflict');
     }
     console.log('PASS invalid session IDs are rejected before deleting files or contacting Codex');

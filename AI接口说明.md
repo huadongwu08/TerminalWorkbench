@@ -1,3 +1,5 @@
+Terminal Workbench 的 MCP 注册名称为 `TW`。旧版用户可在 AI 接入中选中客户端并点击“安装选中”迁移，重新打开客户端后生效。
+
 # Terminal Workbench 的 AI 本地接口
 
 接口使用 MCP 标准输入/输出模式，AI 客户端需要在本机启动接口程序。请先启动 Terminal Workbench。接口本身不依赖某个固定盘符；客户端配置需要指向当前电脑上的实际程序路径，移动或重新安装后需重新生成配置。
@@ -50,7 +52,7 @@ SSH 首次连接仍需在应用窗口核对主机密钥。关闭应用后，本�
 - Claude Code：默认 `~/.claude.json`（Windows 为 `%USERPROFILE%\.claude.json`；设置了 `CLAUDE_CONFIG_DIR` 时使用该目录下的 `.claude.json`）。`mcpServers` 会按用户级范围对所有项目生效。\n- Claude Desktop：`%APPDATA%\Claude\claude_desktop_config.json`
 - ZCode：`%USERPROFILE%\.zcode\cli\config.json`
 
-再次打开“AI 接入”可选择“移除选中”，只会删除本接口对应的 `terminal-workbench` 条目。其他支持本地 stdio MCP 的客户端可使用“复制通用 JSON”，再粘贴到该客户端的 MCP 配置中。
+再次打开“AI 接入”可选择“移除选中”，只会删除本接口对应的 `TW` 条目（兼容旧名 `terminal-workbench`）。其他支持本地 stdio MCP 的客户端可使用“复制通用 JSON”，再粘贴到该客户端的 MCP 配置中。
 
 ## 通过 SSH 反向隧道让远端设备调用
 

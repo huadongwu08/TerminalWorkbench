@@ -7,7 +7,7 @@ const path=require('path');
 const SKILL_RULES=fs.readFileSync(path.join(__dirname,'terminal-workbench-session.skill.md'),'utf8');
 function codexEnv(){const env={...process.env};delete env.ELECTRON_RUN_AS_NODE;delete env.__COMPAT_LAYER;return env}
 function codexProfilePath(profileId){if(typeof profileId!=='string'||!/^tw-[0-9a-f]{32}$/i.test(profileId))throw new Error('Codex profile ID is invalid');return path.join(process.env.CODEX_HOME||path.join(os.homedir(),'.codex'),`${profileId}.config.toml`)}
-async function writeCodexProfile(profileId,instructions=SKILL_RULES,boundConnectionId=null){const file=codexProfilePath(profileId);await fs.promises.mkdir(path.dirname(file),{recursive:true});let contents=`# Managed by Terminal Workbench for one AI session.\ndeveloper_instructions = ${JSON.stringify(String(instructions))}\n`;if(boundConnectionId){const mcpPath=path.join(__dirname,'ai-mcp.js').replace(/\\/g,'/'),nodePath=process.execPath.replace(/\\/g,'/');contents+=`\n[mcp_servers.terminal-workbench]\ncommand = ${JSON.stringify(nodePath)}\nargs = [${JSON.stringify(mcpPath)}]\n\n[mcp_servers.terminal-workbench.env]\nELECTRON_RUN_AS_NODE = "1"\n__COMPAT_LAYER = "RUNASINVOKER"\nTERMINAL_WORKBENCH_BOUND_CONNECTION_ID = ${JSON.stringify(boundConnectionId)}\n`}await fs.promises.writeFile(file,contents,'utf8');return file}
+async function writeCodexProfile(profileId,instructions=SKILL_RULES,boundConnectionId=null){const file=codexProfilePath(profileId);await fs.promises.mkdir(path.dirname(file),{recursive:true});let contents=`# Managed by Terminal Workbench for one AI session.\ndeveloper_instructions = ${JSON.stringify(String(instructions))}\n`;if(boundConnectionId){const mcpPath=path.join(__dirname,'ai-mcp.js').replace(/\\/g,'/'),nodePath=process.execPath.replace(/\\/g,'/');contents+=`\n[mcp_servers.TW]\ncommand = ${JSON.stringify(nodePath)}\nargs = [${JSON.stringify(mcpPath)}]\n\n[mcp_servers.TW.env]\nELECTRON_RUN_AS_NODE = "1"\n__COMPAT_LAYER = "RUNASINVOKER"\nTERMINAL_WORKBENCH_BOUND_CONNECTION_ID = ${JSON.stringify(boundConnectionId)}\n`}await fs.promises.writeFile(file,contents,'utf8');return file}
 async function deleteCodexProfile(profileId){const file=codexProfilePath(profileId);try{await fs.promises.unlink(file);return true}catch(error){if(error.code==='ENOENT')return false;throw error}}
 function terminateProcessTree(child){return new Promise(resolve=>{if(!child?.pid){resolve();return}if(process.platform!=='win32'){try{child.kill()}catch{}resolve();return}const killer=spawn('taskkill.exe',['/PID',String(child.pid),'/T','/F'],{windowsHide:true,stdio:'ignore'});const timer=setTimeout(()=>{try{child.kill()}catch{}resolve()},10000);killer.once('error',()=>{clearTimeout(timer);try{child.kill()}catch{}resolve()});killer.once('exit',()=>{clearTimeout(timer);resolve()})})}
 function createTerminalLineEditor({onOutput,onLine,onInterrupt}){
@@ -35,7 +35,11 @@ class CodexThread{
     this.child.stdout.on('data',data=>this._read(data));
     this.child.stderr.on('data',data=>this._writeOutput(data.toString()));
     this.child.on('error',error=>this._fail(error));
-    this.child.on('exit',(code,signal)=>{if(!this.closed)this.onExit?.(code,signal)});
+    this.child.on('exit',(code,signal)=>{
+      for(const waiter of this.pending.values()){clearTimeout(waiter.timer);waiter.reject(new Error('Codex 服务已退出，请检查 Codex CLI 是否可用。'))}
+      this.pending.clear();
+      if(!this.closed)this.onExit?.(code,signal);
+    });
   }
   _writeOutput(text){if(text)this.onOutput?.(text)}
   _reportPlan(plan){
@@ -68,9 +72,12 @@ class CodexThread{
     const id=this.nextId++;
     return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{this.pending.delete(id);reject(new Error(`${method} 超时`))},timeout);this.pending.set(id,{resolve,reject,timer});this.child.stdin.write(JSON.stringify({jsonrpc:'2.0',id,method,params})+'\n',error=>{if(error){clearTimeout(timer);this.pending.delete(id);reject(error)}})})
   }
-  async initialize(){
+  async connect(){
     await this.request('initialize',{clientInfo:{name:'terminal-workbench',version:require('./package.json').version},capabilities:{}});
     this.child.stdin.write('{"jsonrpc":"2.0","method":"initialized","params":{}}\n');
+  }
+  async initialize(){
+    await this.connect();
     if(this.threadId){
       try{const resumed=await this.request('thread/resume',{threadId:this.threadId,cwd:this.cwd,developerInstructions:this.skillRules});this.onRestore?.(resumed.thread?.turns||[])}
       catch(error){if(/already has an active writer/i.test(error.message))throw new Error("Codex app-server 仍持有此会话的写锁。关闭终端窗口不一定会退出后台 Codex 服务；请确认没有其他 Codex 客户端正在使用该会话，然后重试。");if(!/no rollout found|thread.*not found/i.test(error.message))throw error;this.threadId=null}
@@ -96,14 +103,25 @@ async function openCodex({threadId,name,cwd,onOutput,onExit,onRestore,onSessionI
 }
 
 async function deleteCodex(threadId){
-  if(typeof threadId!=='string'||!/^[0-9a-f-]{36}$/i.test(threadId))throw new Error('Codex session ID is invalid; app configuration was preserved');
-  for(let attempt=0;attempt<4;attempt++){
-    const result=await new Promise(resolve=>{const child=spawn(process.env.ComSpec||'cmd.exe',['/d','/s','/c',`codex.cmd delete --force ${threadId}`],{cwd:os.homedir(),env:codexEnv(),windowsHide:true,stdio:['ignore','pipe','pipe']});let output='';child.stdout.on('data',data=>output+=data.toString());child.stderr.on('data',data=>output+=data.toString());child.once('error',error=>resolve({error}));child.once('exit',code=>resolve({code,output:output.trim()}))});
-    if(!result.error&&result.code===0)return;
-    const message=result.error?.message||result.output||`Codex delete exited with code ${result.code}`;
-    if(attempt===3||!/active writer|already.*active|thread-store conflict/i.test(message))throw new Error(message);
-    await new Promise(resolve=>setTimeout(resolve,300*(attempt+1)));
-  }
+  if(typeof threadId!=='string'||!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(threadId))throw new Error('Codex 会话 ID 无效，已保留配置。');
+  // Only initialize the transport. Resuming the target here would take its write lock.
+  const client=new CodexThread({cwd:os.homedir()});
+  try{
+    await client.connect();
+    for(let attempt=0;;attempt++){
+      try{
+        await client.request('thread/delete',{threadId});
+        return;
+      }catch(error){
+        const message=error.message;
+        if(/no rollout found for thread id|thread not found/i.test(message))throw Error('Codex 未找到原始对话。请检查当前 Codex 用户目录。');
+        if(/method not found|unknown method|unsupported method/i.test(message))throw Error('当前 Codex CLI 不支持删除会话，请升级 Codex CLI。');
+        if(!/active writer|already.*active|thread-store conflict|sharing violation|os error 32/i.test(message))throw error;
+        if(attempt===5)throw Error('此对话仍被其他 Codex 进程占用。请关闭正在使用它的窗口后重试。');
+        await new Promise(resolve=>setTimeout(resolve,300*(attempt+1)));
+      }
+    }
+  }finally{await client.close()}
 }
 async function deleteClaude(sessionId,root=path.join(os.homedir(),'.claude','projects')){
   if(typeof sessionId!=='string'||!/^[0-9a-f-]{36}$/i.test(sessionId))throw new Error('Claude 会话 ID 无效；已保留本应用会话配置');

@@ -52,7 +52,7 @@ async function dispatch(message,api){
   const {id,method,params={}}=message;
   if(method==='initialize'){
     const requested=params.protocolVersion;
-    return {protocolVersion:PROTOCOLS.includes(requested)?requested:'2025-03-26',capabilities:{tools:{listChanged:false}},serverInfo:{name:'terminal-workbench',version:require('./package.json').version}};
+    return {protocolVersion:PROTOCOLS.includes(requested)?requested:'2025-03-26',capabilities:{tools:{listChanged:false}},serverInfo:{name:'TW',version:require('./package.json').version}};
   }
   if(method==='ping')return {};
   if(method==='tools/list')return {tools};

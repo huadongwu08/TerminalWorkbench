@@ -36,6 +36,16 @@ function bridgeRequest(method,args={}){return new Promise((resolve,reject)=>{con
     await app.whenReady();
     const win=await waitFor(()=>BrowserWindow.getAllWindows()[0]);
     if(win.webContents.isLoading())await new Promise(resolve=>win.webContents.once('did-finish-load',resolve));
+    const evaluate=code=>win.webContents.executeJavaScript(code);
+    const types=await evaluate("Array.from(document.querySelector('#type').options,o=>o.value)");
+    assert.deepEqual(types,['ssh','telnet','serial','codex','claude']);
+    assert.deepEqual(await evaluate("Array.from(document.querySelector('#session-filter').options,o=>o.value)"),['all',...types]);
+    for(const filter of ['codex','claude','all']){
+      await evaluate(`document.querySelector('#session-filter').value='${filter}';document.querySelector('#session-filter').dispatchEvent(new Event('change'));void 0`);
+      const expected=filter==='all'?types:[filter];
+      await waitFor(async()=>JSON.stringify(await evaluate("Array.from(document.querySelectorAll('#sessions .session-group'),g=>g.dataset.type)"))===JSON.stringify(expected));
+    }
+    console.log('PASS unique session types and Codex, Claude Code, all filter switching');
     const settingsWorks=await win.webContents.executeJavaScript("document.querySelector('#settings-open').click();const opened=document.querySelector('#settings-dialog').open;document.querySelector('#settings-dialog').close();opened");
     assert.equal(settingsWorks,true);
     console.log('PASS application settings button opens its attached dialog');
@@ -57,7 +67,8 @@ function bridgeRequest(method,args={}){return new Promise((resolve,reject)=>{con
 
     const sessions=await bridgeRequest('list_sessions');
     const listed=sessions.find(session=>session.id===sessionId);
-    assert.equal(listed.aiNotes,aiNotes);
+    const expectedNotes=[{key:'\u5907\u6ce8',value:aiNotes}];
+    assert.deepEqual(listed.aiNotes,expectedNotes);
     assert.equal(Object.hasOwn(listed,'loginCommands'),false);
     assert.equal(Object.hasOwn(listed,'loginCommandDelayMs'),false);
     assert.equal(Object.hasOwn(listed,'preInput'),false);
@@ -65,7 +76,7 @@ function bridgeRequest(method,args={}){return new Promise((resolve,reject)=>{con
 
     const opened=await bridgeRequest('open_connection',{session_id:sessionId});
     openedConnectionId=opened.id;
-    assert.equal(opened.aiNotes,aiNotes);
+    assert.deepEqual(opened.aiNotes,expectedNotes);
     await waitFor(()=>received.includes('su test-root\r'));
     assert.ok(received.indexOf('test-password\r\n')<received.indexOf('su test-root\r'));
     console.log('PASS legacy shared pre-input migrates to each saved session and can then be edited independently');
