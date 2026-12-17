@@ -1,7 +1,7 @@
 {
   "name": "terminal-workbench",
   "productName": "Terminal Workbench",
-  "version": "1.5.71",
+  "version": "1.5.73",
   "description": "面向设备调试的 Windows 多标签终端，支持 SSH、Telnet、串口、TFTP 文件传输、反向隧道，以及通过 MCP 接入 Codex 和 Claude Code。",
   "private": true,
   "author": "Terminal Workbench",
@@ -44,6 +44,8 @@
       "renderer.js",
       "ui-en.js",
       "ui-language.js",
+      "github-feedback.js",
+      "feedback-ui.js",
       "README.en.md",
       "tftp-transfer-ui.js",
       "index.html",

@@ -149,3 +149,11 @@ html[lang=en] .context-menu{max-width:calc(100vw - 20px);width:max-content}
 html[lang=en] .session-preinput-row,html[lang=en] .transfer-footer{flex-wrap:wrap}
 html[lang=en] .quick-text-row select{min-width:0}
 @media(max-width:930px){html[lang=en] header .brand-text{display:none}}
+#feedback-dialog{width:min(560px,92vw);max-height:calc(100vh - 140px);overflow:auto}
+#feedback-dialog textarea{resize:vertical;min-height:95px;line-height:1.55}
+#feedback-dialog p{line-height:1.5;margin:0 0 12px;overflow-wrap:anywhere}
+#feedback-dialog .feedback-warning{color:#f5ce8e;font-size:12px}
+#feedback-dialog .toolbar{justify-content:flex-end;margin-bottom:0}
+#feedback-status{color:var(--accent);font-size:13px}
+#feedback-result{margin-right:auto}
+body:has(#feedback-dialog[open])>header{-webkit-app-region:no-drag}

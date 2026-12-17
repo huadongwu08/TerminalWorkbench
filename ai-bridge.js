@@ -43,6 +43,7 @@ async function startAiBridge({app,api,safeStorage}){
             case 'set_connection_note':result=api.setConnectionNote(a.connection_id,a.key,a.value);break;
             case 'delete_connection_note':result=api.deleteConnectionNote(a.connection_id,a.key);break;
             case 'create_session':result=api.createSession(a);break;
+            case 'reconnect_connection':result=api.reconnect(a.connection_id);break;
             case 'open_connection':if(typeof a.session_id!=='string')throw Error('需要 session_id');result=api.open(a.session_id);break;
             case 'read_output':if(typeof a.connection_id!=='string')throw Error('需要 connection_id');result=api.read(a.connection_id,a.cursor??0);break;
             case 'send_input':if(typeof a.connection_id!=='string')throw Error('需要 connection_id');result=api.input(a.connection_id,a.data);break;

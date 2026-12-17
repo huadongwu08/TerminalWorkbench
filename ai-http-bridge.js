@@ -76,6 +76,7 @@ async function dispatch(message,api){
         case 'set_session_note':value=api.setSessionNote(args.session_id,args.key,args.value);break;
         case 'delete_session_note':value=api.deleteSessionNote(args.session_id,args.key);break;
         case 'create_session':value=api.createSession(args);break;
+        case 'reconnect_connection':value=api.reconnect(args.connection_id);break;
         case 'open_connection':value=api.open(args.session_id);break;
         case 'read_output':value=api.read(args.connection_id,args.cursor??0);break;
         case 'send_input':value=api.input(args.connection_id,args.data);break;

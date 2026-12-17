@@ -1,0 +1,24 @@
+﻿const {app,BrowserWindow,dialog,shell}=require('electron');
+const fs=require('fs'),os=require('os'),path=require('path'),assert=require('assert/strict');
+const root=fs.mkdtempSync(path.join(os.tmpdir(),'tw-feedback-'));
+process.env.TERMINAL_WORKBENCH_CONFIG_DIR=path.join(root,'config');app.setPath('userData',path.join(root,'userdata'));
+const service=require('../github-feedback'),original=service.feedbackHandlers;
+const sent=[],urls=[];let response=0;
+service.feedbackHandlers=options=>original({...options,run:async(args,data)=>{if(args[0]==='user')return 'test-user';sent.push(data);return '42'}});
+dialog.showMessageBox=async()=>({response});shell.openExternal=async url=>urls.push(url);
+require('../main');
+const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+(async()=>{
+  await app.whenReady();const win=BrowserWindow.getAllWindows()[0],wc=win.webContents,js=code=>wc.executeJavaScript(code,true);
+  if(wc.isLoading())await new Promise(r=>wc.once('did-finish-load',r));
+  const click=async id=>{await js(`$('${id}').click();void 0`);await delay(170)};
+  await click('settings-open');await click('feedback-open');
+  assert(await js("$('feedback-dialog').open"));
+  await js("$('feedback-title').value='测试';$('feedback-body').value='示例';void 0");
+  await click('feedback-submit');assert.equal(sent.length,0);assert.equal(await js("$('feedback-title').value"),'测试');
+  response=1;await click('feedback-submit');assert.deepEqual(sent,[{title:'测试',body:'示例'}]);
+  assert.equal(await js("$('feedback-body').value"),'');await click('feedback-result');assert(urls[0].endsWith('/issues/42'));
+  await js("$('feedback-dialog').close();$('ui-language').value='en';$('ui-language').dispatchEvent(new Event('change'));void 0");
+  await click('feedback-open');assert.equal(await js("$('feedback-submit').textContent"),'Review and submit');
+  console.log('PASS bilingual feedback dialog and confirmation flow with simulated GitHub');app.exit(0);
+})().catch(e=>{console.error(e);app.exit(1)});

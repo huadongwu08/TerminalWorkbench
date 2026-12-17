@@ -16,6 +16,10 @@ Default ports are 22 for SSH and 23 for Telnet. Serial connections default to 11
 
 ## Console shortcuts
 
+Press ↑ in the command editor to recall sent text. Press ↓ to return to newer entries and your draft. Each tab holds 100 entries in memory until closed. In a multiline draft, press ↑ on the first line.
+
+AI clients can refresh the connection list and call `reconnect_connection` for an existing tab. An attached agent can use `reconnect_attached_session` for its bound device. Reconnection does not resend command history.
+
 | Shortcut | Action |
 | --- | --- |
 | `Ctrl + Shift + Plus` | Increase the active terminal's font size |
@@ -69,6 +73,12 @@ The MCP tools `tftp_status`, `tftp_start`, `tftp_stop`, `tftp_list`, `tftp_read_
 Connect the serial port with 8 data bits and software XON/XOFF disabled. Choose Xmodem (128-byte or 1 KiB blocks) or Ymodem (1 KiB). Select the same protocol on both ends. Prepare the device to receive before sending from TW, or to send before receiving in TW. Use **Send file** or **Receive file** and select the file. Ymodem can receive multiple files into a selected folder and refuses to overwrite existing files.
 
 Terminal input and shortcuts pause during transfers. Click Stop to cancel. Raw file bytes are excluded from session logs. Xmodem preserves trailing padding because the protocol lacks a file length. Choose Ymodem when the exact length matters.
+
+## Feedback
+
+Open **Settings → Feedback** to check existing issues or report a problem. Sign in to GitHub CLI to review the account and submit directly to [GitHub Issues](https://github.com/huadongwu08/TerminalWorkbench/issues). Click the returned issue number to follow its progress. You can also complete the submission in a browser.
+
+Issues are public. Remove sensitive information before submitting. TW does not attach output, logs or settings. The browser option puts the form text in the URL, which may be saved in browser history.
 
 ## Build from source
 
